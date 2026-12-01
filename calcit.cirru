@@ -64,13 +64,15 @@
                   :Key $ str |cos-up/ file-key
                   :Method |PUT
                   :Sign true
-                fn (err ? data)
+                fn (err & data)
                   if (js-present? err)
                     cb $ {} (:code 400)
                       :body $ {} $ :message (str err)
                     let
                         checked-url $ try
-                          Result :ok $ contract/expect-string |COS.Url $ contract/object-field |COS.result data |Url
+                          Result :ok $ contract/expect-string |COS.Url $ contract/object-field |COS.result
+                            .unwrap-or (first data) js/undefined
+                            , |Url
                           fn (_error) (Result :err "|Invalid COS response")
                       match checked-url
                         (:ok url)

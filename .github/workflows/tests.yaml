@@ -56,6 +56,7 @@ jobs:
         set -euo pipefail
         calcit calcit.cirru js
         node --check js-out/app.main.mjs
+        node --test scripts/callback.test.mjs
         mkdir -p dist-server
         cp -r package.json main.mjs js-out yarn.lock .yarnrc.yml dist-server/
 

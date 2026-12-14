@@ -13,7 +13,6 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn extract-body (req cb)
             collect-body-str req $ Some $ fn (text)
-              hint-fn $ Fn String $ -> Unit
               cb $ try-parse-cirru-edn-as text $ Map Tag String
               , &unit
             , &unit
@@ -64,16 +63,12 @@
                   :Key $ str |cos-up/ file-key
                   :Method |PUT
                   :Sign true
-                fn (err & data)
+                fn (err data)
                   if (js-present? err)
                     cb $ {} (:code 400)
                       :body $ {} $ :message (str err)
                     let
-                        checked-url $ try
-                          Result :ok $ contract/expect-string |COS.Url $ contract/object-field |COS.result
-                            .unwrap-or (first data) js/undefined
-                            , |Url
-                          fn (_error) (Result :err "|Invalid COS response")
+                        checked-url $ try-js $ contract/expect-string |COS.Url (contract/object-field |COS.result data |Url)
                       match checked-url
                         (:ok url)
                           cb $ {} (:code 200)
@@ -107,9 +102,10 @@
                 and (= :post method) (= |/token request-path)
                 let
                     secrets $ parse-cirru-edn-as
-                      contract/expect-string |secrets-file $ fs/readFileSync
-                        path/join (fileURLToPath js/import.meta.url) |../../secrets.cirru
-                        , |utf8
+                      node/read-text! $ node/path-join
+                          js-cast fileURLToPath $ Fn String $ -> String
+                          contract/expect-string |import.meta.url js/import.meta.url
+                        , |../../secrets.cirru
                       Map Tag String
                     original-request $ .unwrap $ :original-request request
                   fn (cb)
@@ -117,9 +113,6 @@
                       Fn (Map Tag ReplyField) (-> Unit)
                       -> Unit
                     extract-body original-request $ fn (parsed)
-                      hint-fn $ Fn
-                        Result (Map Tag String) String
-                        -> Unit
                       match parsed
                         (:ok payload)
                           let
@@ -150,7 +143,7 @@
                     :headers $ {}
                     :body $ {} $ :message "|only token is impelemented"
           :examples $ []
-          :schema $ quote $ Fn skir.schema/Request js-ffi.node/NodeServerResponseHost (-> HandlerReply) (:features :io :js-ffi)
+          :schema $ quote $ Fn skir.schema/Request node/NodeServerResponseHost (-> HandlerReply) (:features :io :js-ffi)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! () (skir/reset-req-handler! on-request!) (println |Reloaded.) &unit
           :examples $ []
@@ -159,8 +152,7 @@
         :code $ quote $ ns app.main
           :require (|cos-nodejs-sdk-v5 :default COS) (skir.core :as skir)
             app.$meta :refer $ calcit-dirname
-            |node:path :as path
             |node:url :refer $ fileURLToPath
-            |node:fs :as fs
             app.http :refer $ extract-body
             js-ffi.contract :as contract
+            js-ffi.node :as node

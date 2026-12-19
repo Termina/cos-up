@@ -109,7 +109,7 @@
                       Map Tag String
                     original-request $ .unwrap $ :original-request request
                   fn (cb)
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       Fn (Map Tag ReplyField) (-> Unit)
                       -> Unit
                     extract-body original-request $ fn (parsed)
